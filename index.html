@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TryHackMe - IS101 Ultimate Cyber Exam Prep</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* مظهر شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-black">
+
+    <!-- شريط التنقل العلوي الاحترافي -->
+    <header class="border-b border-slate-800 bg-[#0f1424] px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center space-x-4 space-x-reverse">
+            <div class="bg-emerald-500 text-slate-950 font-black px-3 py-1.5 rounded text-lg tracking-wider code-font">
+                TRY<span class="text-slate-900 font-normal">HACK</span>IS
+            </div>
+            <div class="hidden md:flex items-center space-x-3 space-x-reverse text-sm text-slate-400">
+                <span class="text-slate-600">|</span>
+                <span class="bg-slate-800 text-emerald-400 px-2 py-0.5 rounded text-xs border border-emerald-500/20 code-font">PATH: IS101_ULTIMATE_CHALLENGE</span>
+                <span class="text-slate-600">|</span>
+                <span id="rank-badge" class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-user-ninja ml-1"></i> Script Kiddie</span>
+            </div>
+        </div>
+        
+        <!-- لوحة عرض النقاط والتقدم العام -->
+        <div class="flex items-center space-x-6 space-x-reverse">
+            <div class="text-left md:text-right">
+                <p class="text-xs text-slate-400">مجموع النقاط العام</p>
+                <p class="text-lg font-bold text-emerald-400 code-font" id="total-score">0 / 60</p>
+            </div>
+            <div class="w-24 md:w-36 bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="overall-progress" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <button onclick="resetAllProgress()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded text-xs transition duration-200">
+                <i class="fa-solid fa-arrow-rotate-left"></i> تصفير النقاط
+            </button>
+        </div>
+    </header>
+
+    <!-- حاوية مساحة العمل الرئيسية -->
+    <div class="flex flex-col lg:flex-row flex-1">
+        
+        <!-- الشريط الجانبي: قائمة الغرف ومراقبة النظام -->
+        <aside class="w-full lg:w-80 bg-[#0e1322] border-l lg:border-l border-slate-800 p-6 flex flex-col justify-between">
+            <div class="space-y-6">
+                <div>
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">غرف المذاكرة والتحدي</h2>
+                    <nav class="space-y-2" id="rooms-nav">
+                        <button onclick="switchRoom('dashboard')" id="nav-dashboard" class="w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+                            <span><i class="fa-solid fa-chart-line ml-2"></i>لوحة التحكم العامة</span>
+                            <span class="text-xs code-font">ROOT</span>
+                        </button>
+                        <button onclick="switchRoom('complete')" id="nav-complete" class="w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                            <span><i class="fa-solid fa-table-columns ml-2"></i>Room 1: تحدي أكمل الفراغات</span>
+                            <span id="badge-complete" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold code-font">0/20</span>
+                        </button>
+                        <button onclick="switchRoom('concept')" id="nav-concept" class="w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                            <span><i class="fa-solid fa-brain ml-2"></i>Room 2: أسئلة الصح والخطأ</span>
+                            <span id="badge-concept" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold code-font">0/5</span>
+                        </button>
+                        <button onclick="switchRoom('sql')" id="nav-sql" class="w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                            <span><i class="fa-solid fa-database ml-2"></i>Room 3: Terminal أكواد SQL</span>
+                            <span id="badge-sql" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold code-font">0/16</span>
+                        </button>
+                        <button onclick="switchRoom('essay')" id="nav-essay" class="w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                            <span><i class="fa-solid fa-file-invoice ml-2"></i>Room 4: قتال الوحش (المقالي)</span>
+                            <span id="badge-essay" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold code-font">0/24</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- شاشة مراقبة النظام (Logs) -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+                        <span class="text-slate-400 font-bold code-font"><i class="fa-solid fa-terminal text-emerald-500 ml-1"></i> System Log</span>
+                        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    </div>
+                    <div id="system-terminal-logs" class="space-y-1.5 code-font text-slate-300 max-h-40 overflow-y-auto">
+                        <p class="text-emerald-400">[SYSTEM] Ultimate Database initialized.</p>
+                        <p class="text-slate-500">[INFO] Loaded 75 Dynamic Complete questions.</p>
+                        <p class="text-slate-500">[INFO] Loaded 20 Progressive SQL Tasks.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ذيل الصفحة الجانبية -->
+            <div class="mt-6 pt-4 border-t border-slate-800 text-center text-xs text-slate-500">
+                <p>صُممت لمساعدة طلاب جامعة MUST</p>
+                <p class="mt-1 code-font text-[10px] text-emerald-600">v3.0.0 // Ultimate Dynamic Active</p>
+            </div>
+        </aside>
+
+        <!-- مساحة العمل والأسئلة الرئيسية -->
+        <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+            
+            <!-- لوحة التحكم العامة -->
+            <section id="room-dashboard" class="space-y-6">
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 p-8 rounded-2xl border border-slate-800 relative overflow-hidden">
+                    <div class="absolute -left-16 -top-16 opacity-10 text-9xl text-emerald-500 font-black"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="relative z-10">
+                        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold px-3 py-1 rounded-full"><i class="fa-solid fa-graduation-cap ml-1"></i> مسار التميز والدرجات النهائية</span>
+                        <h1 class="text-3xl font-extrabold text-white mt-4 leading-tight">تحدي المذاكرة التفاعلي الديناميكي الشامل: IS101</h1>
+                        <p class="text-slate-400 mt-2 max-w-2xl">أهلاً بك يا بطل! تم تحديث وتطوير اللعبة بالكامل بالاعتماد على مذكرات المراجعة المكتملة والمحاضرات التسعة. الآن يمكنك التصفية حسب كل محاضرة وتجربة 20 مهمة SQL حقيقية متدرجة الصعوبة.</p>
+                    </div>
+                </div>
+
+                <!-- بطاقات أقسام الامتحان الثلاثة -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 hover:border-emerald-500/30 transition duration-300 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="bg-blue-500/10 text-blue-400 h-10 w-10 rounded-lg flex items-center justify-center text-lg"><i class="fa-solid fa-list-check"></i></span>
+                                <span class="text-slate-500 text-xs font-bold code-font">20 MARKS</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white">تحدي أكمل الفراغات</h3>
+                            <p class="text-slate-400 text-sm mt-1">توليد عشوائي مستمر لـ 20 سؤالاً من أصل 75 سؤال شامل مع فلترة اختيارية حسب كل محاضرة.</p>
+                        </div>
+                        <button onclick="switchRoom('complete')" class="mt-6 w-full bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-300 font-bold py-2 px-4 rounded-lg text-sm transition duration-200">ابدأ التحدي</button>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 hover:border-emerald-500/30 transition duration-300 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="bg-amber-500/10 text-amber-400 h-10 w-10 rounded-lg flex items-center justify-center text-lg"><i class="fa-solid fa-code"></i></span>
+                                <span class="text-slate-500 text-xs font-bold code-font">16 MARKS</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white">تحديات أكواد SQL</h3>
+                            <p class="text-slate-400 text-sm mt-1">20 استعلاماً تفاعلياً مصنفاً (سهل، متوسط، صعب) تشمل كافة ممارسات معامل الـ Oracle SQL.</p>
+                        </div>
+                        <button onclick="switchRoom('sql')" class="mt-6 w-full bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-300 font-bold py-2 px-4 rounded-lg text-sm transition duration-200">ابدأ التحدي</button>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 hover:border-emerald-500/30 transition duration-300 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="bg-purple-500/10 text-purple-400 h-10 w-10 rounded-lg flex items-center justify-center text-lg"><i class="fa-solid fa-pen-nib"></i></span>
+                                <span class="text-slate-500 text-xs font-bold code-font">24 MARKS</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white">الأسئلة المقالية</h3>
+                            <p class="text-slate-400 text-sm mt-1">15 تحدياً مقالياً تفاعلياً منوعاً مع الفرز والفلترة حسب المحاضرات لضمان الحفظ المتقن.</p>
+                        </div>
+                        <button onclick="switchRoom('essay')" class="mt-6 w-full bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-300 font-bold py-2 px-4 rounded-lg text-sm transition duration-200">ابدأ التحدي</button>
+                    </div>
+                </div>
+
+                <!-- إحصائيات وتقدم المستخدم العام -->
+                <div class="bg-[#0f1424] p-6 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-white text-lg mb-4"><i class="fa-solid fa-trophy text-amber-400 ml-2"></i>الإنجاز والتقييم الإجمالي</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div class="bg-slate-900/50 p-4 rounded-lg">
+                            <p class="text-xs text-slate-500">الرتبة الحالية</p>
+                            <p id="stats-rank" class="text-lg font-bold text-amber-400 mt-1">Script Kiddie</p>
+                        </div>
+                        <div class="bg-slate-900/50 p-4 rounded-lg">
+                            <p class="text-xs text-slate-500">النسبة المكتملة</p>
+                            <p id="stats-percent" class="text-lg font-bold text-emerald-400 mt-1 code-font">0%</p>
+                        </div>
+                        <div class="bg-slate-900/50 p-4 rounded-lg">
+                            <p class="text-xs text-slate-500">النقاط الإجمالية</p>
+                            <p id="stats-score" class="text-lg font-bold text-white mt-1 code-font">0 / 60</p>
+                        </div>
+                        <div class="bg-slate-900/50 p-4 rounded-lg">
+                            <p class="text-xs text-slate-500">المستوى الأكاديمي</p>
+                            <p id="stats-grade" class="text-lg font-bold text-purple-400 mt-1">F (تحت الاختبار)</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROOM 1: تحدي أكمل الفراغات الديناميكي -->
+            <section id="room-complete" class="space-y-6 hidden">
+                <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <span class="text-xs text-emerald-400 code-font">ROOM_01 // DYNAMIC_GAP_CHALLENGE</span>
+                        <h2 class="text-2xl font-black text-white mt-1">تحدي الـ 20 سؤال أكمل الفراغات (20 درجة)</h2>
+                        <p class="text-sm text-slate-400 mt-1">اختر الكلمة المناسبة لكل جملة. يمكنك مراجعة محاضرة معينة للتركيز عليها، أو توليد امتحان عشوائي شامل.</p>
+                    </div>
+                    
+                    <!-- أدوات التحكم والفلترة التفاعلية -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="complete-filter" onchange="generateDynamicCompleteQuestions()" class="bg-slate-900 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <option value="all">امتحان عشوائي شامل (20 سؤال)</option>
+                            <option value="L1">المحاضرة 1: أساسيات CBIS</option>
+                            <option value="L2">المحاضرة 2: هياكل ومميزات المنظمات</option>
+                            <option value="L3">المحاضرة 3: عتاد الحاسب والمعالجة والذاكرة</option>
+                            <option value="L4">المحاضرة 4: البرمجيات ونظم التشغيل</option>
+                            <option value="L5">المحاضرة 5: إدارة وتنظيم البيانات</option>
+                            <option value="L6">المحاضرة 6: الشبكات والاتصالات السلكية واللاسلكية</option>
+                            <option value="L7_9">المحاضرات 7 و 8 و 9: الإنترنت والـ E-commerce وأنظمة المؤسسات</option>
+                        </select>
+                        <button onclick="generateDynamicCompleteQuestions(true)" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-lg text-xs font-bold transition">
+                            <i class="fa-solid fa-arrows-rotate ml-1"></i> توليد أسئلة جديدة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- بنك الكلمات المتجدد والمولد تلقائياً -->
+                <div class="bg-[#0f1424] p-6 rounded-xl border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider"><i class="fa-solid fa-briefcase text-emerald-500 ml-1"></i> بنك الكلمات المتاحة للتحدي الحالي</span>
+                        <span class="text-[10px] text-slate-500">اضغط على الفراغ في الجدول أولاً ثم حدد الكلمة المناسبة</span>
+                    </div>
+                    <div id="word-bank-container" class="flex flex-wrap gap-2 pt-2">
+                        <!-- يتم حقن الكلمات برمجياً -->
+                    </div>
+                </div>
+
+                <!-- جدول الأسئلة التفاعلي -->
+                <div class="bg-[#0f1424] p-6 rounded-xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                        <h3 class="font-bold text-white"><i class="fa-solid fa-rectangle-list text-emerald-400 ml-1"></i>قائمة الأسئلة المفلتلة حالياً</h3>
+                        <button onclick="gradeCompleteQuestions()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm transition duration-200">
+                            <i class="fa-solid fa-spell-check ml-1"></i> فحص وتقييم الإجابات النشطة
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-300">
+                            <thead class="bg-slate-900 text-slate-400 uppercase text-[11px] code-font tracking-wider">
+                                <tr>
+                                    <th class="p-3 text-center w-12">#</th>
+                                    <th class="p-3">الجملة العلمية (English Statement)</th>
+                                    <th class="p-3 w-48 text-right">الكلمة المحددة</th>
+                                    <th class="p-3 w-20 text-center">النتيجة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="complete-questions-table" class="divide-y divide-slate-800">
+                                <!-- يتم تعبئتها ديناميكياً -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROOM 2: أسئلة الصح والخطأ والأساسيات -->
+            <section id="room-concept" class="space-y-6 hidden">
+                <div class="border-b border-slate-800 pb-4">
+                    <span class="text-xs text-emerald-400 code-font">ROOM_02 // CONCEPTS_VERIFICATION</span>
+                    <h2 class="text-2xl font-black text-white mt-1">تحدي أسئلة الصح والخطأ والأساسيات</h2>
+                    <p class="text-sm text-slate-400 mt-1">اختبر معلوماتك في المفاهيم الأساسية، الصح والخطأ كما هو مذكور في ملخص ومسائل الـ Oracle SQL و الـ CBIS.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="concept-cards-container">
+                    <!-- يتم تحميل الكروت برمجياً -->
+                </div>
+
+                <div class="text-center pt-4">
+                    <button onclick="gradeConceptQuestions()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3 rounded-xl text-md transition duration-200 shadow-lg shadow-emerald-500/10">
+                        <i class="fa-solid fa-circle-check ml-2"></i>تأكيد وفحص الإجابات
+                    </button>
+                </div>
+            </section>
+
+            <!-- ROOM 3: استعلامات الـ SQL TERMINAL -->
+            <section id="room-sql" class="space-y-6 hidden">
+                <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <span class="text-xs text-emerald-400 code-font">ROOM_03 // ACTIVE_SQL_TERMINAL</span>
+                        <h2 class="text-2xl font-black text-white mt-1">Terminal محاكاة واستعلامات SQL (16 درجة)</h2>
+                        <p class="text-sm text-slate-400 mt-1">أمامك 20 مهمة عملية متدرجة من سهلة لمتوسطة لصعبة مأخوذة من مسائل الـ Oracle SQL. اكتب كود الاستعلام المناسب لكل مهمة وقم بتشغيله للتحقق من النتيجة.</p>
+                    </div>
+                    <!-- فلتر الصعوبة -->
+                    <div>
+                        <select id="sql-difficulty-filter" onchange="filterSqlTasks()" class="bg-slate-900 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <option value="all">كل الصعوبات (20 مهمة)</option>
+                            <option value="easy">سهل (Easy Tasks 1-6)</option>
+                            <option value="medium">متوسط (Medium Tasks 7-14)</option>
+                            <option value="hard">متقدم (Hard Tasks 15-20)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- وصف المهمة وهيكل الجداول -->
+                    <div class="lg:col-span-5 bg-[#0f1424] p-6 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                                <h3 class="font-bold text-white"><i class="fa-solid fa-list-check text-emerald-400 ml-1"></i> حدد المهمة المطلوبة</h3>
+                                <span id="sql-task-badge" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs px-2 py-0.5 rounded code-font">TASK 1/20</span>
+                            </div>
+                            <!-- أزرار اختيار المهام -->
+                            <div class="flex space-x-1 space-x-reverse overflow-x-auto pb-3 mb-2" id="sql-tasks-tabs">
+                                <!-- يتم حقن الأزرار ديناميكياً -->
+                            </div>
+
+                            <!-- تفاصيل المهمة النشطة -->
+                            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3 mt-2">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs text-slate-400 tracking-wider font-bold">وصف المهمة المطلوبة (Task Statement):</p>
+                                    <span id="sql-task-difficulty" class="text-[10px] px-2 py-0.5 rounded font-black uppercase">EASY</span>
+                                </div>
+                                <p id="sql-task-desc" class="text-sm text-slate-100 font-medium leading-relaxed"></p>
+                                <div class="p-3 bg-slate-900 rounded border border-slate-800 text-xs text-emerald-400 code-font space-y-1">
+                                    <p class="font-bold text-white">الجدول المطلوب استعلامه (Target Table):</p>
+                                    <p id="sql-target-table"></p>
+                                </div>
+                            </div>
+
+                            <!-- مرجع هيكلية قاعدة البيانات -->
+                            <div class="mt-4">
+                                <details class="bg-slate-950 rounded-lg border border-slate-800 text-xs">
+                                    <summary class="p-3 font-bold text-slate-300 cursor-pointer select-none flex items-center justify-between">
+                                        <span><i class="fa-solid fa-table-list ml-2"></i>هيكل جداول قاعدة البيانات (Database Schema)</span>
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </summary>
+                                    <div class="p-4 border-t border-slate-800 space-y-3 font-mono text-slate-400">
+                                        <p><span class="text-white">employees</span>: employee_id, last_name, first_name, job_id, salary, hire_date, department_id, commission_pct, manager_id</p>
+                                        <p><span class="text-white">departments</span>: department_id, department_name, location_id</p>
+                                        <p><span class="text-white">locations</span>: location_id, street_address, city, state_province, country_id</p>
+                                        <p><span class="text-white">countries</span>: country_id, country_name</p>
+                                        <p><span class="text-white">my_employee</span>: id, last_name, first_name, userid, salary</p>
+                                    </div>
+                                </details>
+                            </div>
+                        </div>
+
+                        <!-- حالة المهمة الحالية -->
+                        <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
+                            <span class="text-xs text-slate-400">حالة المهمة الحالية:</span>
+                            <span id="sql-status" class="text-xs px-3 py-1 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold"><i class="fa-solid fa-circle-xmark ml-1"></i> غير مكتملة</span>
+                        </div>
+                    </div>
+
+                    <!-- محرر الأكواد والـ Terminal للمخرجات -->
+                    <div class="lg:col-span-7 flex flex-col space-y-4">
+                        <!-- حاوية محرر الكود -->
+                        <div class="bg-[#0f1424] rounded-xl border border-slate-800 overflow-hidden flex-1 flex flex-col">
+                            <div class="bg-slate-900 px-4 py-3 flex items-center justify-between border-b border-slate-800">
+                                <div class="flex items-center space-x-2 space-x-reverse">
+                                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                    <span class="text-xs text-slate-400 font-mono ml-3">sql_query_editor.sql</span>
+                                </div>
+                                <div class="flex space-x-2 space-x-reverse">
+                                    <button onclick="runSQL()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-4 py-1.5 rounded text-xs transition duration-200">
+                                        <i class="fa-solid fa-play ml-1"></i> تشغيل الكود (RUN)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex-1 min-h-[160px] relative">
+                                <textarea id="sql-editor" class="w-full h-full bg-slate-950 text-emerald-400 p-4 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 leading-relaxed resize-none" placeholder="SELECT * FROM table_name;"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- شاشة عرض المخرجات -->
+                        <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 font-mono text-xs overflow-hidden h-64 flex flex-col">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2 text-slate-400">
+                                <span><i class="fa-solid fa-rectangle-list ml-2"></i>النتيجة وبيانات الاستعلام المعروضة (Query Output Table):</span>
+                                <span class="text-[10px] text-emerald-500">Oracle Database 10g Simulated Engine</span>
+                            </div>
+                            <div id="sql-terminal-output" class="flex-1 overflow-auto text-slate-300">
+                                <p class="text-slate-500 italic">اكتب استعلام SQL بالكامل واضغط على "تشغيل الكود" لرؤية النتيجة وتقييم الحل هنا...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROOM 4: الأسئلة المقالية ومفاهيم نظم المعلومات -->
+            <section id="room-essay" class="space-y-6 hidden">
+                <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <span class="text-xs text-emerald-400 code-font">ROOM_04 // DESCRIPTIVE_ESSAY_CHALLENGES</span>
+                        <h2 class="text-2xl font-black text-white mt-1">تحدي الأسئلة المقالية والـ CBIS (24 درجة)</h2>
+                        <p class="text-sm text-slate-400 mt-1">اكتب إجابتك بالإنجليزية وسيقوم النظام بالبحث والتقييم. يمكنك فرز وتصفية الأسئلة حسب المحاضرة للتركيز الأكاديمي.</p>
+                    </div>
+                    <!-- فلترة الأسئلة المقالية -->
+                    <div>
+                        <select id="essay-filter" onchange="filterEssayQuestions()" class="bg-slate-900 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <option value="all">كل المحاضرات (15 سؤال)</option>
+                            <option value="L1">المحاضرة 1: أساسيات CBIS والـ E-commerce</option>
+                            <option value="L2">المحاضرة 2: سلاسل الإمداد ومميزات المنظمات</option>
+                            <option value="L3">المحاضرة 3: المعالجة والعتاد والذاكرة</option>
+                            <option value="L4">المحاضرة 4: نظم التشغيل وتطوير البرمجيات</option>
+                            <option value="L5">المحاضرة 5: تدرج البيانات والروابط وتطبيعها</option>
+                            <option value="L6">المحاضرة 6: الشبكات وعتاد الاتصالات</option>
+                            <option value="L7_9">المحاضرات 7 و 8 و 9: الحوسبة والـ ERP والـ TPS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- القائمة الجانبية للأسئلة -->
+                    <div class="lg:col-span-4 bg-[#0f1424] p-6 rounded-xl border border-slate-800">
+                        <h3 class="font-bold text-white mb-4 border-b border-slate-800 pb-3"><i class="fa-solid fa-circle-question ml-2"></i>قائمة الأسئلة المقالية</h3>
+                        <div class="space-y-2 max-h-[450px] overflow-y-auto" id="essay-question-selector">
+                            <!-- تعبئة تلقائية -->
+                        </div>
+                    </div>
+
+                    <!-- مساحة الإجابة والتقييم الذكي -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="bg-[#0f1424] p-6 rounded-xl border border-slate-800 space-y-4">
+                            <div>
+                                <span id="essay-q-num" class="bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs px-2.5 py-1 rounded font-bold code-font">QUESTION 1 / 15</span>
+                                <h3 id="essay-q-title" class="text-lg font-bold text-white mt-3 leading-relaxed"></h3>
+                                <p id="essay-q-hint" class="text-xs text-slate-400 mt-1 italic"></p>
+                            </div>
+
+                            <!-- حقل كتابة الإجابة -->
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">اكتب إجابتك بالإنجليزية (Your English Answer):</label>
+                                <textarea id="essay-editor" class="w-full h-48 bg-slate-950 text-slate-100 p-4 rounded-lg border border-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500 leading-relaxed animate-none" placeholder="Write your full answer here in English..."></textarea>
+                            </div>
+
+                            <div class="flex justify-between items-center">
+                                <button onclick="gradeEssayAnswer()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-lg text-sm transition duration-200">
+                                    <i class="fa-solid fa-spell-check ml-1"></i> أرسل الإجابة للفحص والتقييم
+                                </button>
+                                <span id="essay-score" class="text-lg font-bold text-slate-400 code-font">التقييم: -- / 4</span>
+                            </div>
+                        </div>
+
+                        <!-- تفاصيل التقييم التلقائي ومطابقة الكلمات المفتاحية -->
+                        <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-4">
+                            <h4 class="font-bold text-white text-sm border-b border-slate-800 pb-2"><i class="fa-solid fa-calculator ml-2"></i>تفاصيل التقييم التلقائي ومفاتيح النجاح:</h4>
+                            
+                            <div class="space-y-2">
+                                <p class="text-xs text-slate-400 font-bold">الكلمات المفتاحية المطلوبة في نموذج الإجابة (Required Keywords):</p>
+                                <div id="keywords-status" class="flex flex-wrap gap-2">
+                                    <!-- تعبئة تلقائية -->
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-800 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-400 font-bold">الإجابة النموذجية المرجعية (Model Answer):</span>
+                                    <button onclick="revealModelAnswer()" class="text-xs text-emerald-400 hover:text-emerald-300 font-bold"><i class="fa-solid fa-eye ml-1"></i> إظهار الإجابة الكاملة</button>
+                                </div>
+                                <div id="essay-model-answer-box" class="hidden p-4 bg-slate-900/50 rounded-lg text-xs leading-relaxed text-slate-300 border border-slate-800 whitespace-pre-line">
+                                    <!-- تعبئة الإجابة النموذجية -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- نظام التنبيهات المخصص للـ IFrame -->
+    <div id="custom-alert" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-[#0f1424] border border-slate-800 max-w-md w-full rounded-2xl p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <span id="alert-icon-wrapper" class="h-10 w-10 rounded-full flex items-center justify-center text-lg"></span>
+                <h4 id="alert-title" class="text-lg font-bold text-white"></h4>
+            </div>
+            <p id="alert-message" class="text-sm text-slate-400 leading-relaxed"></p>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeCustomAlert()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-5 py-2 rounded-lg text-sm transition duration-200">موافق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- المنطق البرمجي والمحاكاة التفاعلية خلف الستار -->
+    <script>
+        // ----------------------------------------------------
+        // بنك الأسئلة الشامل والضخم لـ Room 1 (75 سؤالاً)
+        // ----------------------------------------------------
+        const MASTER_COMPLETE_POOL = [
+            // Lecture 1
+            { text: ".................... consists of raw facts, such as an employee number or total hours worked in a week.", answer: "Data", lecture: "L1" },
+            { text: ".................... is a collection of facts organized so that they have additional value beyond the value of the individual facts.", answer: "Information", lecture: "L1" },
+            { text: "The process of converting or transforming data into useful outputs is called .....................", answer: "Processing", lecture: "L1" },
+            { text: "A .................... is a set of elements or components that interact to accomplish goals.", answer: "System", lecture: "L1" },
+            { text: "The activity of gathering and capturing raw data is called .....................", answer: "Input", lecture: "L1" },
+            { text: ".................... involves producing useful information, usually in the form of documents and reports.", answer: "Output", lecture: "L1" },
+            { text: ".................... is information from the system that is used to make changes to input or processing activities.", answer: "Feedback", lecture: "L1" },
+            { text: "The .................... consists of computer equipment used to perform input, processing, and output activities.", answer: "Hardware", lecture: "L1" },
+            { text: ".................... consists of the computer programs that govern the operation of the computer.", answer: "Software", lecture: "L1" },
+            { text: "An organized collection of facts and information, typically consisting of two or more related data files, is called a .....................", answer: "Database", lecture: "L1" },
+            { text: "................ allows organizations to link computer systems into effective networks.", answer: "Telecommunications", lecture: "L1" },
+            { text: "The .................... is the world’s largest and most widely used network.", answer: "Internet", lecture: "L1" },
+            { text: "An .................... is an internal network that allows people within an organization to exchange information and work on projects.", answer: "Intranet", lecture: "L1" },
+            { text: "An .................... is a network based on Web technologies that allows selected outsiders, such as business partners, to access authorized resources.", answer: "Extranet", lecture: "L1" },
+            { text: "..................... are the strategies, policies, methods, and rules for using the CBIS.", answer: "Procedures", lecture: "L1" },
+            { text: "..................... involves any business transaction executed electronically between companies, consumers, and the public sector.", answer: "E-commerce", lecture: "L1" },
+            { text: "An organized collection of people, procedures, software, databases, and devices used to record completed business transactions is a .....................", answer: "TPS", lecture: "L1" },
+            { text: ".................... is a set of integrated programs that manages the vital business operations for an entire multisite, global organization.", answer: "ERP", lecture: "L1" },
+            { text: "A .................... is an organized collection of people, procedures, software, databases, and devices that provides routine information to managers and decision makers.", answer: "MIS", lecture: "L1" },
+            { text: "An organized collection of people, procedures, software, databases, and devices used to support problem-specific decision making is a .....................", answer: "DSS", lecture: "L1" },
+
+            // Lecture 2
+            { text: "A(n) .................... is a formal collection of people and other resources established to accomplish a set of goals.", answer: "Organization", lecture: "L2" },
+            { text: "The .................... is a series of activities that includes inbound logistics, production, finished product storage, marketing and sales, and customer service.", answer: "Value chain", lecture: "L2" },
+            { text: "..................... is a measure of the efficiency of a project or the entire organization, calculated by dividing output by input.", answer: "Productivity", lecture: "L2" },
+            { text: "The .................... is an organizational structure with a central management and hierarchical layers.", answer: "Traditional organizational structure", lecture: "L2" },
+            { text: "A(n) .................... is an organizational structure centered on major products or services.", answer: "Project organizational structure", lecture: "L2" },
+            { text: "The .................... organizational structure is based on workgroups or teams with little or no hierarchy.", answer: "Team organizational structure", lecture: "L2" },
+            { text: "A(n) .................... organizational structure uses individuals, groups, or complete business units in geographically dispersed areas.", answer: "Virtual organizational structure", lecture: "L2" },
+            { text: ".................... consists of the major understandings and assumptions for a business, corporation, or other organization.", answer: "Organizational culture", lecture: "L2" },
+            { text: "..................... is the radical redesign of business processes, organizational structures, and values to achieve a breakthrough.", answer: "Reengineering", lecture: "L2" },
+            { text: "..................... is a form of organizational change that constantly seeks ways to improve business processes and add value.", answer: "Continuous improvement", lecture: "L2" },
+            { text: "..................... involves contracting with outside professional services to meet specific business needs.", answer: "Outsourcing", lecture: "L2" },
+            { text: "..................... is the reduction in the number of employees to cut costs and make the organization more efficient.", answer: "Downsizing", lecture: "L2" },
+            { text: "..................... is a significant and (ideally) long-term benefit to a company over its competition.", answer: "Competitive advantage", lecture: "L2" },
+            { text: "The .................... is a senior-level executive who is responsible for the information systems department.", answer: "CIO", lecture: "L2" },
+            { text: ".................... are responsible for setting up and managing network hardware, software, and security processes.", answer: "LAN administrators", lecture: "L2" },
+
+            // Lecture 3
+            { text: ".................... consists of computer equipment used to perform input, processing, and output activities.", answer: "Computer hardware", lecture: "L3" },
+            { text: "The .................... performs mathematical calculations and makes logical comparisons.", answer: "ALU", lecture: "L3" },
+            { text: "The .................... sequentially accesses program instructions, decodes them, and coordinates the flow of data.", answer: "Control unit", lecture: "L3" },
+            { text: ".................... are high-speed storage areas used to temporarily hold small units of program instructions and data.", answer: "Registers", lecture: "L3" },
+            { text: ".................... is the part of the computer that holds program instructions and data, also known as main memory.", answer: "Primary storage", lecture: "L3" },
+            { text: ".................... is a form of memory in which instructions or data can be temporarily stored and it is volatile.", answer: "RAM", lecture: "L3" },
+            { text: ".................... is a nonvolatile form of memory that provides permanent storage for data and instructions that do not change.", answer: "ROM", lecture: "L3" },
+            { text: ".................... is a type of high-speed memory that a processor can access more rapidly than main memory.", answer: "Cache memory", lecture: "L3" },
+            { text: ".................... consists of devices that store large amounts of data, instructions, and info more permanently.", answer: "Secondary storage", lecture: "L3" },
+            { text: ".................... is the simultaneous execution of the same task on multiple processors to obtain faster results.", answer: "Parallel computing", lecture: "L3" },
+            { text: "A .................... combines two or more independent processors in a single computer to share the workload.", answer: "Multicore microprocessor", lecture: "L3" },
+
+            // Lecture 4
+            { text: "..................... consists of computer programs that control the workings of computer hardware.", answer: "Systems software", lecture: "L4" },
+            { text: "..................... consists of programs that help users solve particular computing problems.", answer: "Application software", lecture: "L4" },
+            { text: "The .................... is a set of programs that controls computer hardware and acts as an interface with application software.", answer: "Operating system", lecture: "L4" },
+            { text: "..................... is a computing environment where the operating system or application software is independent of the hardware.", answer: "Virtualization", lecture: "L4" },
+            { text: "..................... is a type of software that is distributed for free, but often for a trial period only.", answer: "Shareware", lecture: "L4" },
+            { text: "..................... is software that is made available to the public for free, and its source code can be modified by anyone.", answer: "Open-source software", lecture: "L4" },
+            { text: "A .................... is a defect in a computer program that keeps it from performing as it is designed to do.", answer: "Software bug", lecture: "L4" },
+            { text: ".................... are programs that perform specific tasks related to managing resources, such as antivirus.", answer: "Utility programs", lecture: "L4" },
+
+            // Lecture 5
+            { text: ".................... is a generalized class of objects for which data is collected, stored, and maintained.", answer: "Entity", lecture: "L5" },
+            { text: "A(n) .................... is a characteristic of an entity.", answer: "Attribute", lecture: "L5" },
+            { text: "A(n) .................... is a field or set of fields that uniquely identifies a record.", answer: "Primary key", lecture: "L5" },
+            { text: ".................... occurs when the same data is stored in separate files in different departments.", answer: "Data redundancy", lecture: "L5" },
+            { text: ".................... is a method for analyzing and reducing a relational database to its most streamlined form.", answer: "Data normalization", lecture: "L5" },
+            { text: ".................... is a standardized language used to access and manipulate data in a relational database.", answer: "SQL", lecture: "L5" },
+            { text: "A(n) .................... is a group of programs used as an interface between a database and its users.", answer: "DBMS", lecture: "L5" },
+            { text: ".................... is a database management system specifically designed to support management decision making.", answer: "Data warehouse", lecture: "L5" },
+            { text: ".................... is an information-analysis tool that involves the automated discovery of patterns in a data warehouse.", answer: "Data mining", lecture: "L5" },
+            { text: ".................... is the process of getting enough of the right information in a timely manner to help make better decisions.", answer: "Business intelligence", lecture: "L5" },
+
+            // Lecture 6
+            { text: "..................... refers to the electronic transmission of signals for communications.", answer: "Telecommunications", lecture: "L6" },
+            { text: "..................... is a communication mode where the receiver receives the message at the same time it is sent.", answer: "Synchronous communication", lecture: "L6" },
+            { text: "..................... is a communication mode where the receiver receives the message with a time delay.", answer: "Asynchronous communication", lecture: "L6" },
+            { text: "..................... is the rate at which data is exchanged, usually measured in bits per second (bps).", answer: "Bandwidth", lecture: "L6" },
+            { text: ".................... is a network that connects computer systems and devices within a small area, such as an office.", answer: "LAN", lecture: "L6" },
+            { text: ".................... is a network that connects large geographic areas, such as a city, country, or the world.", answer: "WAN", lecture: "L6" },
+
+            // Lecture 7, 8, 9
+            { text: "The .................... was the ancestor of the Internet and was developed by the U.S. Department of Defense.", answer: "ARPANET", lecture: "L7_9" },
+            { text: "A(n) .................... is a small text file that a Web site stores on your computer to identify you.", answer: "Cookie", lecture: "L7_9" },
+            { text: "..................... is a private network that connects different parts of an organization in different locations.", answer: "VPN", lecture: "L7_9" },
+            { text: "..................... is the set of conventions used to pass packets from one host to another on the Internet.", answer: "IP", lecture: "L7_9" },
+            { text: "..................... is the protocol used with IP to ensure that data is transmitted reliably.", answer: "TCP", lecture: "L7_9" }
+        ];
+
+        // ----------------------------------------------------
+        // غرف التحديات الأخرى (أسئلة صح وخطأ ثابتة)
+        // ----------------------------------------------------
+        const CONCEPT_QUESTIONS_DATA = [
+            { id: 1, title: "SELECT last_name, job_id, salary AS Sal FROM employees;", desc: "Does this SQL statement execute successfully in Oracle?", type: "tf", answer: "True", rationale: "Yes, this statement is perfectly valid. The column names exist, and 'AS Sal' is a valid syntax for giving a column alias." },
+            { id: 2, title: "SELECT * job_grades; FROM", desc: "Does this SQL statement execute successfully in Oracle?", type: "tf", answer: "False", rationale: "Incorrect syntax. The clauses are completely out of order. It should write: SELECT * FROM job_grades;" },
+            { id: 3, title: "Group functions work across many rows to produce one result per group.", desc: "True or False statement?", type: "tf", answer: "True", rationale: "True. Group functions like MAX, MIN, SUM, and AVG compute results across sets of rows." },
+            { id: 4, title: "Group functions include NULLs in calculations by default.", desc: "Does MAX, AVG, COUNT, or SUM count NULL values as zero or process them directly?", type: "tf", answer: "False", rationale: "False. Group functions ignore null values in their calculations, except COUNT(*) which counts rows regardless." },
+            { id: 5, title: "The WHERE clause restricts rows before they are grouped in calculations.", desc: "True or False statement?", type: "tf", answer: "True", rationale: "True. The WHERE clause filters out rows first, then GROUP BY groups the remaining rows, and HAVING filters groups." }
+        ];
+
+        // ----------------------------------------------------
+        // بنك المهام المتقدم والموسع لـ SQL Terminal (20 مهمة)
+        // ----------------------------------------------------
+        const SQL_TASKS_DATA = [
+            // EASY TASKS (1-6)
+            { id: 1, title: "Task 1", difficulty: "easy", desc: "The HR department wants a query to display the last name, job code (job_id), hire date, and employee number (employee_id) for each employee, with the employee number appearing first. Provide an alias 'STARTDATE' for the hire_date column.", target: "employees", solution: "SELECT employee_id, last_name, job_id, hire_date STARTDATE FROM employees", keywords: ["employee_id", "last_name", "job_id", "hire_date", "startdate", "from employees"] },
+            { id: 2, title: "Task 2", difficulty: "easy", desc: "Display all unique job codes (job_id) from the EMPLOYEES table.", target: "employees", solution: "SELECT DISTINCT job_id FROM employees", keywords: ["distinct", "job_id", "from employees"] },
+            { id: 3, title: "Task 3", difficulty: "easy", desc: "The HR department needs a report that displays the last name and salary of employees earning more than $12,000.", target: "employees", solution: "SELECT last_name, salary FROM employees WHERE salary > 12000", keywords: ["last_name", "salary", "from employees", "where salary", ">", "12000"] },
+            { id: 4, title: "Task 4", difficulty: "easy", desc: "Create a report that displays the last name and department number (department_id) for employee number 176.", target: "employees", solution: "SELECT last_name, department_id FROM employees WHERE employee_id = 176", keywords: ["last_name", "department_id", "from employees", "where employee_id", "=", "176"] },
+            { id: 5, title: "Task 5", difficulty: "easy", desc: "Display the last name and department number of all employees in departments 20 or 50 in ascending alphabetical order by last_name.", target: "employees", solution: "SELECT last_name, department_id FROM employees WHERE department_id IN (20, 50) ORDER BY last_name", keywords: ["last_name", "department_id", "from employees", "where department_id", "in", "order by last_name"] },
+            { id: 6, title: "Task 6", difficulty: "easy", desc: "Create a report to display the last name and job ID (job_id) of all employees who do not have a manager (manager_id is NULL).", target: "employees", solution: "SELECT last_name, job_id FROM employees WHERE manager_id IS NULL", keywords: ["last_name", "job_id", "from employees", "where manager_id is null"] },
+
+            // MEDIUM TASKS (7-14)
+            { id: 7, title: "Task 7", difficulty: "medium", desc: "Write a query to display the current date from the DUAL table. Label the column 'Date'.", target: "dual", solution: "SELECT sysdate \"Date\" FROM dual", keywords: ["sysdate", "date", "from dual"] },
+            { id: 8, title: "Task 8", difficulty: "medium", desc: "Write a query that displays the employee number, last name, salary, and the salary increased by 15.5% (expressed as a whole number using ROUND) for each employee. Label the column 'New Salary'.", target: "employees", solution: "SELECT employee_id, last_name, salary, ROUND(salary * 1.155, 0) \"New Salary\" FROM employees", keywords: ["employee_id", "last_name", "salary", "round", "1.155", "new salary", "from employees"] },
+            { id: 9, title: "Task 9", difficulty: "medium", desc: "Display each employee's last name concatenated with their job ID, separated by a comma and space. Name the column 'Employee_Title'.", target: "employees", solution: "SELECT last_name || ', ' || job_id \"Employee_Title\" FROM employees", keywords: ["last_name", "job_id", "||", "employee_title", "from employees"] },
+            { id: 10, title: "Task 10", difficulty: "medium", desc: "Create a query that displays the employee's last name in lowercase and the length of their last name. Label the columns 'Name' and 'Len' respectively.", target: "employees", solution: "SELECT lower(last_name) Name, length(last_name) Len FROM employees", keywords: ["lower", "length", "last_name", "from employees"] },
+            { id: 11, title: "Task 11", difficulty: "medium", desc: "Find the highest, lowest, sum, and average salary of all employees. Label the columns Maximum, Minimum, Sum, and Average respectively. Round your results to the nearest whole number.", target: "employees", solution: "SELECT ROUND(MAX(salary),0) \"Maximum\", ROUND(MIN(salary),0) \"Minimum\", ROUND(SUM(salary),0) \"Sum\", ROUND(AVG(salary),0) \"Average\" FROM employees", keywords: ["max(salary)", "min(salary)", "sum(salary)", "avg(salary)", "round", "from employees"] },
+            { id: 12, title: "Task 12", difficulty: "medium", desc: "Write a query to display the job ID (job_id) and the count of people with that job. Group the results by job_id.", target: "employees", solution: "SELECT job_id, COUNT(*) FROM employees GROUP BY job_id", keywords: ["job_id", "count(*)", "from employees", "group by job_id"] },
+            { id: 13, title: "Task 13", difficulty: "medium", desc: "Display the location ID, street address, city, state or province, and country name. Use a NATURAL JOIN between the locations and countries tables.", target: "locations", solution: "SELECT location_id, street_address, city, state_province, country_name FROM locations NATURAL JOIN countries", keywords: ["location_id", "street_address", "city", "state_province", "country_name", "natural join", "countries"] },
+            { id: 14, title: "Task 14", difficulty: "medium", desc: "Write a query for the HR department to display the last name, department number (department_id), and department name for all employees using a JOIN on department_id.", target: "employees", solution: "SELECT last_name, department_id, department_name FROM employees JOIN departments USING (department_id)", keywords: ["last_name", "department_id", "department_name", "join departments", "using", "department_id"] },
+
+            // HARD TASKS (15-20)
+            { id: 15, title: "Task 15", difficulty: "hard", desc: "Display the last name, job ID, department_id, and department name for all employees who work in the city of 'Toronto'. Join employees, departments, and locations.", target: "employees", solution: "SELECT e.last_name, e.job_id, e.department_id, d.department_name FROM employees e JOIN departments d ON (e.department_id = d.department_id) JOIN locations l ON (d.location_id = l.location_id) WHERE LOWER(l.city) = 'toronto'", keywords: ["join departments", "join locations", "toronto"] },
+            { id: 16, title: "Task 16", difficulty: "hard", desc: "Create a self-join report to display the last name and employee number (employee_id) of employees along with their manager's last name and manager number. Label the columns Employee, Emp#, Manager, and Mgr# respectively.", target: "employees", solution: "SELECT w.last_name \"Employee\", w.employee_id \"Emp#\", m.last_name \"Manager\", m.employee_id \"Mgr#\" FROM employees w JOIN employees m ON (w.manager_id = m.employee_id)", keywords: ["join employees", "manager_id", "employee_id"] },
+            { id: 17, title: "Task 17", difficulty: "hard", desc: "Create a report that displays the employee_id, last_name, and salary of all employees who earn more than the average salary. Sort the results in ascending order by salary.", target: "employees", solution: "SELECT employee_id, last_name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees) ORDER BY salary", keywords: ["where salary >", "select avg(salary)", "from employees", "order by salary"] },
+            { id: 18, title: "Task 18", difficulty: "hard", desc: "The HR department needs a report that displays the last name, department_id, and job_id of all employees whose department location ID is 1700.", target: "employees", solution: "SELECT last_name, department_id, job_id FROM employees WHERE department_id IN (SELECT department_id FROM departments WHERE location_id = 1700)", keywords: ["department_id in", "select department_id", "location_id = 1700"] },
+            { id: 19, title: "Task 19", difficulty: "hard", desc: "The HR department needs a list of department IDs for departments that do not contain the job ID 'ST_CLERK'. Use the MINUS set operator.", target: "departments", solution: "SELECT department_id FROM departments MINUS SELECT department_id FROM employees WHERE job_id = 'ST_CLERK'", keywords: ["minus", "select department_id", "job_id = 'st_clerk'"] },
+            { id: 20, title: "Task 20", difficulty: "hard", desc: "Write an INSERT statement to add a row to the MY_EMPLOYEE table with the following values: ID: 4, Last Name: 'Newman', First Name: 'Chad', UserID: 'cnewman', Salary: 750.", target: "my_employee", solution: "INSERT INTO my_employee VALUES (4, 'Newman', 'Chad', 'cnewman', 750)", keywords: ["insert into my_employee", "values", "4", "newman", "chad", "cnewman", "750"] }
+        ];
+
+        // ----------------------------------------------------
+        // بنك الأسئلة المقالية الموسع (15 سؤالاً) مصنف حسب المحاضرات
+        // ----------------------------------------------------
+        const ESSAY_QUESTIONS_DATA = [
+            // Lecture 1
+            { id: 1, lecture: "L1", title: "Explain the 8 Components of Computer-Based Information Systems (CBIS).", hint: "Mention hardware, software, database, telecommunications, networks, internet, people, and procedures.", keywords: ["hardware", "software", "database", "telecommunications", "network", "internet", "people", "procedure"], model: "The 8 components of a CBIS are:\n1. Hardware: Consists of computer equipment used to perform input, processing, and output activities.\n2. Software: Consists of the computer programs that govern the operation of the computer.\n3. Database: An organized collection of facts and information, consisting of related files.\n4. Telecommunications: The electronic transmission of signals for communications.\n5. Networks: Connect computers and equipment to enable electronic communication.\n6. Internet: World's largest network of interconnected networks.\n7. People: The most important element in most computer-based information systems.\n8. Procedures: Strategies, policies, methods, and rules for using the CBIS." },
+            { id: 2, lecture: "L1", title: "Detail the 5 phases of the Systems Development Life Cycle (SDLC).", hint: "Cover from investigation up to maintenance and review.", keywords: ["investigation", "analysis", "design", "implementation", "maintenance", "review"], model: "The 5 steps of the Systems Development Life Cycle (SDLC) are:\n1. Systems Investigation: Gaining a clear understanding of the problem to be solved or opportunity to be addressed.\n2. Systems Analysis: Defines the problems and opportunities of the existing system.\n3. Systems Design: Determines how the new system will work to meet business needs.\n4. Systems Implementation: Acquiring, assembling, and putting the new system into operation.\n5. Systems Maintenance and Review: Checks and modifies the system to continue meeting changing business needs." },
+            { id: 3, lecture: "L1", title: "Explain E-commerce and discuss its 4 main types of transactions.", hint: "Recall transactions like B2B, B2C, C2C and Public Sector relations.", keywords: ["e-commerce", "b2b", "b2c", "c2c", "public sector", "government"], model: "E-commerce is any business transaction executed electronically between companies, consumers, and the public sector.\nIts four primary types are:\n1. B2B (Business-to-Business): Transactions between businesses (e.g., procurement of supplies).\n2. B2C (Business-to-Consumer): Transactions between businesses and final consumers (e.g., online retail).\n3. C2C (Consumer-to-Consumer): Transactions directly between consumers (e.g., online auctions).\n4. Business/Consumers & Public Sector: Electronic transactions between companies/individuals and governmental organizations." },
+
+            // Lecture 2
+            { id: 4, lecture: "L2", title: "Discuss the 4 main categories of Organizational Structure.", hint: "Describe traditional, project, team, and virtual organizations.", keywords: ["traditional", "project", "team", "virtual", "geographically", "hierarchy"], model: "The four categories of organizational structures are:\n1. Traditional Structure: A hierarchical system where major department heads report to a president or top manager.\n2. Project Structure: Focused entirely on major products or services, featuring temporary project teams.\n3. Team Structure: Centered on workgroups with little or no hierarchy, enabling quick adaptation.\n4. Virtual Structure: Geographically dispersed business units working collaboratively through telecom, often without face-to-face contact." },
+            { id: 5, lecture: "L2", title: "Define SCM (Supply Chain Management) and what it determines in organizations.", hint: "Cover customer demand, processing supplies, and shipment tracking.", keywords: ["supplies", "quantities", "demand", "finished goods", "shipments", "customers"], model: "Supply Chain Management (SCM) is the system that determines:\n1. The required raw supplies and precise quantities to satisfy customer demand.\n2. The efficient process of transforming those raw supplies into finished goods.\n3. The planning, scheduling, and real-time monitoring of shipments to customers." },
+
+            // Lecture 3
+            { id: 6, lecture: "L3", title: "Identify the hardware components of the CPU and explain their functions.", hint: "Cover ALU, Control Unit, Registers, and Primary Storage.", keywords: ["alu", "control unit", "registers", "primary storage", "cpu"], model: "The CPU consists of several critical components:\n1. Arithmetic/Logic Unit (ALU): Performs mathematical calculations and logical comparisons.\n2. Control Unit: Sequentially accesses, decodes program instructions, and coordinates data flow.\n3. Registers: Ultra-high-speed temporary storage holding small units of instruction and data.\n4. Primary Storage: Closely associated with the CPU, storing active program instructions and data." },
+            { id: 7, lecture: "L3", title: "Detail the nature and purpose of RAM, ROM, and Cache memory.", hint: "Talk about volatility and read/write speeds.", keywords: ["ram", "rom", "cache", "volatile", "nonvolatile", "temporary", "permanent"], model: "The three primary memory types include:\n1. RAM (Random Access Memory): Volatile and temporary. It stores active processes and programs.\n2. ROM (Read-Only Memory): Nonvolatile and permanent. It holds critical system instructions like BIOS.\n3. Cache Memory: High-speed volatile memory that the processor accesses much faster than main memory, bridging the CPU-RAM speed gap." },
+
+            // Lecture 4
+            { id: 8, lecture: "L4", title: "Explain the main activities and functions of an Operating System (OS).", hint: "Mention hardware functions, user interface, and task management.", keywords: ["hardware", "user interface", "memory", "processing", "networking", "files"], model: "An operating system's main functions include:\n1. Performing common hardware functions (e.g., input/output controls).\n2. Providing a consistent user interface (GUI) and input/output management.\n3. Managing system memory and scheduling active processing tasks.\n4. Providing robust networking capability, controlling resource access, and managing the file system." },
+
+            // Lecture 5
+            { id: 9, lecture: "L5", title: "Describe the Hierarchy of Data from smallest to largest and provide examples.", hint: "Go from Bit up to Database.", keywords: ["bit", "character", "byte", "field", "record", "file", "database"], model: "The hierarchy of data is:\n1. Bit: A binary digit representing on or off (0 or 1).\n2. Character/Byte: Collection of 8 bits (e.g., Letter 'F').\n3. Field: Combination of characters describing an aspect (e.g., 'Last Name').\n4. Record: Collection of related fields (e.g., employee details).\n5. File: Collection of related records (e.g., personnel file).\n6. Database: An integrated collection of related and connected files." },
+            { id: 10, lecture: "L5", title: "What is Data Normalization and why is it critical in Relational Databases?", hint: "Focus on reducing redundancy and improving integrity.", keywords: ["normalization", "redundancy", "streamlined", "integrity", "tables"], model: "Data Normalization is the analytical process of organizing and streamlining a database. It is critical because:\n1. It minimizes and eliminates data redundancy (repetition of identical information in different files).\n2. It ensures data integrity and structural cleanliness by breaking complex tables into smaller, well-related tables." },
+
+            // Lecture 6
+            { id: 11, lecture: "L6", title: "Explain LAN, WAN, and MAN network architectures.", hint: "Compare their geographical range and typical uses.", keywords: ["lan", "wan", "man", "small area", "geographic", "city", "campus"], model: "These networks are classified by geographical scope:\n1. LAN (Local Area Network): Connects computer systems and devices within a small, limited area like a home or office.\n2. WAN (Wide Area Network): Ties together highly distant regions, cities, countries, or the entire world.\n3. MAN (Metropolitan Area Network): Connects users and their devices across a larger campus, municipality, or metropolitan city." },
+            { id: 12, lecture: "L6", title: "Briefly explain the functions of Modems, Routers, and Gateways.", hint: "Describe what each hardware device does to transmit data.", keywords: ["modem", "router", "gateway", "packets", "analog", "digital", "entrance"], model: "These telecommunications hardware devices serve distinct roles:\n1. Modem: Translates digital computer signals into analog signals for transmission and vice versa.\n2. Router: Intelligently forwards data packets across two or more distinct networks toward their destinations.\n3. Gateway: Acts as a security and protocol translation entrance to another separate network." },
+
+            // Lecture 7, 8, 9
+            { id: 13, lecture: "L7_9", title: "What is Cloud Computing and its 3 major Service Models?", hint: "Recall IaaS, PaaS, and SaaS definitions.", keywords: ["cloud computing", "iaas", "paas", "saas", "infrastructure", "platform", "software"], model: "Cloud computing is the delivery of computing services (servers, databases, storage) over the internet. Its three service models are:\n1. IaaS (Infrastructure as a Service): Provides raw hardware resources (servers, storage). Users manage OS and apps.\n2. PaaS (Platform as a Service): Provides a platform for development and deployment without managing raw hardware.\n3. SaaS (Software as a Service): Provides fully functional, ready-to-use software applications accessed over the web." },
+            { id: 14, lecture: "L7_9", title: "Discuss the advantages and disadvantages of Enterprise Resource Planning (ERP) systems.", hint: "Focus on access to data, costs, and implementation challenges.", keywords: ["erp", "advantages", "disadvantages", "access to data", "legacy", "costs", "vendor"], model: "Enterprise Resource Planning (ERP) is software integrating core business processes.\n\nAdvantages:\n- Improved access to data for unified operational decision making.\n- Elimination of costly, inflexible legacy systems.\n- Work process improvement.\n\nDisadvantages:\n- Immense expense and time during implementation.\n- Difficulty implementing organizational change.\n- Potential risks of relying on a single vendor." },
+            { id: 15, lecture: "L7_9", title: "Explain the basic activities performed by a Transaction Processing System (TPS).", hint: "Detail collection, editing, and correction of transaction data.", keywords: ["tps", "collection", "editing", "correction", "transactions", "accuracy"], model: "A TPS processes routine business activities through three basic stages:\n1. Data Collection: Capturing and gathering the raw transaction data immediately upon occurrence.\n2. Data Editing: Checking the validity and completeness of the transaction data to prevent errors.\n3. Data Correction: Resolving any identified errors or mismatches before the data is committed permanently to the database." }
+        ];
+
+        // ----------------------------------------------------
+        // متغيرات الحالة العامة للنظام الديناميكي
+        // ----------------------------------------------------
+        let CURRENT_ACTIVE_QUESTIONS = []; 
+        let CURRENT_ACTIVE_WORDBANK = [];  
+        let FILTERED_SQL_TASKS = [...SQL_TASKS_DATA]; // مهام الـ SQL النشطة بعد الفلترة
+        let FILTERED_ESSAY_QUESTIONS = [...ESSAY_QUESTIONS_DATA]; // الأسئلة المقالية بعد الفلترة
+
+        let userProgress = {
+            complete: [], 
+            concept: Array(5).fill(""),
+            sqlAnswers: Array(20).fill(""),
+            sqlPassed: Array(20).fill(false),
+            essayAnswers: Array(15).fill(""),
+            essayScores: Array(15).fill(0)
+        };
+
+        let selectedCompleteRow = null; 
+        let activeSqlTaskIndex = 0;
+        let activeEssayIndex = 0;
+
+        // ----------------------------------------------------
+        // بدء وتشغيل التطبيق
+        // ----------------------------------------------------
+        window.onload = function() {
+            if (localStorage.getItem("tryhack_is_progress")) {
+                try {
+                    userProgress = JSON.parse(localStorage.getItem("tryhack_is_progress"));
+                } catch (e) {
+                    console.error("Failed to restore progress", e);
+                }
+            }
+
+            generateDynamicCompleteQuestions(false);
+            initConceptRoom();
+            filterSqlTasks();
+            filterEssayQuestions();
+            updateScoreAndProgress();
+            
+            addLog("[SYSTEM] Ultimate Database loaded successfully.");
+            addLog("[SYSTEM] All 20 SQL labs mapped correctly.");
+        };
+
+        // ----------------------------------------------------
+        // نظام التنقل بين الغرف
+        // ----------------------------------------------------
+        function switchRoom(roomId) {
+            document.getElementById("room-dashboard").classList.add("hidden");
+            document.getElementById("room-complete").classList.add("hidden");
+            document.getElementById("room-concept").classList.add("hidden");
+            document.getElementById("room-sql").classList.add("hidden");
+            document.getElementById("room-essay").classList.add("hidden");
+
+            const navs = ["dashboard", "complete", "concept", "sql", "essay"];
+            navs.forEach(n => {
+                const el = document.getElementById("nav-" + n);
+                if (el) {
+                    el.className = "w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-slate-200";
+                }
+            });
+
+            document.getElementById("room-" + roomId).classList.remove("hidden");
+
+            const activeNav = document.getElementById("nav-" + roomId);
+            if (activeNav) {
+                activeNav.className = "w-full text-right flex items-center justify-between px-4 py-3 rounded-lg transition duration-200 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium";
+            }
+
+            addLog(`[INFO] Loaded room: ${roomId.toUpperCase()}`);
+        }
+
+        // ----------------------------------------------------
+        // نظام التوليد العشوائي والفلترة لـ Room 1 (Complete)
+        // ----------------------------------------------------
+        function generateDynamicCompleteQuestions(forceRefresh = true) {
+            const filterVal = document.getElementById("complete-filter").value;
+            let pool = [];
+
+            if (filterVal === "all") {
+                pool = [...MASTER_COMPLETE_POOL];
+            } else {
+                pool = MASTER_COMPLETE_POOL.filter(q => q.lecture === filterVal);
+            }
+
+            shuffleArray(pool);
+            CURRENT_ACTIVE_QUESTIONS = pool.slice(0, 20);
+
+            let activeAnswers = CURRENT_ACTIVE_QUESTIONS.map(q => q.answer);
+            let unusedAnswers = MASTER_COMPLETE_POOL
+                .map(q => q.answer)
+                .filter(ans => !activeAnswers.includes(ans));
+            
+            shuffleArray(unusedAnswers);
+            let distractors = unusedAnswers.slice(0, 10);
+            
+            CURRENT_ACTIVE_WORDBANK = [...activeAnswers, ...distractors];
+            shuffleArray(CURRENT_ACTIVE_WORDBANK);
+
+            if (forceRefresh || userProgress.complete.length !== CURRENT_ACTIVE_QUESTIONS.length) {
+                userProgress.complete = Array(CURRENT_ACTIVE_QUESTIONS.length).fill("");
+                selectedCompleteRow = null;
+            }
+
+            renderDynamicWordBank();
+            initCompleteTable();
+            updateScoreAndProgress();
+
+            addLog(`[DYNAMIC ENGINE] Generated ${CURRENT_ACTIVE_QUESTIONS.length} Complete Questions.`);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function renderDynamicWordBank() {
+            const container = document.getElementById("word-bank-container");
+            container.innerHTML = "";
+
+            CURRENT_ACTIVE_WORDBANK.forEach(word => {
+                const btn = document.createElement("button");
+                btn.className = "bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-400 border border-slate-700 hover:border-emerald-500/40 px-3 py-1.5 rounded text-xs transition font-semibold";
+                btn.textContent = word;
+                btn.onclick = () => selectWordForActiveRow(word);
+                container.appendChild(btn);
+            });
+        }
+
+        function initCompleteTable() {
+            const tbody = document.getElementById("complete-questions-table");
+            tbody.innerHTML = "";
+
+            CURRENT_ACTIVE_QUESTIONS.forEach((q, idx) => {
+                const tr = document.createElement("tr");
+                tr.id = `complete-row-${idx}`;
+                tr.className = "hover:bg-slate-900/30 transition cursor-pointer";
+                tr.onclick = () => selectCompleteRow(idx);
+
+                const filledValue = userProgress.complete[idx] || "--- اضغط للاختيار ---";
+                const isCorrect = userProgress.complete[idx] === q.answer;
+                
+                let badgeHtml = `<span class="text-xs text-slate-500"><i class="fa-regular fa-circle"></i> غير مفحوص</span>`;
+                if (userProgress.complete[idx] !== "") {
+                    badgeHtml = isCorrect 
+                        ? `<span class="text-xs text-emerald-400 font-bold"><i class="fa-solid fa-circle-check"></i> صح</span>` 
+                        : `<span class="text-xs text-rose-400 font-bold"><i class="fa-solid fa-circle-xmark"></i> خطأ</span>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-3 text-center text-slate-500 code-font">${idx + 1}</td>
+                    <td class="p-3 font-medium text-slate-300 leading-relaxed">${q.text}</td>
+                    <td class="p-3 text-right">
+                        <span id="complete-val-${idx}" class="text-xs bg-slate-950 border border-slate-800 px-3 py-2 rounded-lg text-emerald-400 font-mono inline-block min-w-[150px] text-center">
+                            ${filledValue}
+                        </span>
+                    </td>
+                    <td class="p-3 text-center" id="complete-status-${idx}">
+                        ${badgeHtml}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function selectCompleteRow(index) {
+            if (selectedCompleteRow !== null) {
+                const prev = document.getElementById(`complete-row-${selectedCompleteRow}`);
+                if (prev) prev.className = "hover:bg-slate-900/30 transition cursor-pointer";
+            }
+
+            selectedCompleteRow = index;
+            const current = document.getElementById(`complete-row-${index}`);
+            if (current) {
+                current.className = "bg-emerald-500/5 border-r-4 border-emerald-500 transition cursor-pointer";
+            }
+        }
+
+        function selectWordForActiveRow(word) {
+            if (selectedCompleteRow === null) {
+                showAlert("تنبيه", "برجاء تحديد السطر أو الجملة التي تود تعبئتها من الجدول أولاً!", false);
+                return;
+            }
+
+            userProgress.complete[selectedCompleteRow] = word;
+            
+            const textElement = document.getElementById(`complete-val-${selectedCompleteRow}`);
+            textElement.textContent = word;
+            textElement.className = "text-xs bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 rounded-lg text-emerald-400 font-mono inline-block min-w-[150px] text-center";
+
+            if (selectedCompleteRow < CURRENT_ACTIVE_QUESTIONS.length - 1) {
+                selectCompleteRow(selectedCompleteRow + 1);
+            }
+
+            updateScoreAndProgress();
+        }
+
+        function gradeCompleteQuestions() {
+            let correctCount = 0;
+            let answeredCount = 0;
+
+            CURRENT_ACTIVE_QUESTIONS.forEach((q, idx) => {
+                const userVal = userProgress.complete[idx];
+                const statusCell = document.getElementById(`complete-status-${idx}`);
+                
+                if (userVal !== "") {
+                    answeredCount++;
+                    if (userVal === q.answer) {
+                        correctCount++;
+                        statusCell.innerHTML = `<span class="text-xs text-emerald-400 font-bold"><i class="fa-solid fa-circle-check"></i> صح</span>`;
+                    } else {
+                        statusCell.innerHTML = `<span class="text-xs text-rose-400 font-bold"><i class="fa-solid fa-circle-xmark"></i> خطأ</span>`;
+                    }
+                }
+            });
+
+            updateScoreAndProgress();
+
+            if (answeredCount === 0) {
+                showAlert("لم تحل أي شيء بعد!", "برجاء تعبئة بعض الفراغات المتاحة قبل طلب عملية فحص الحلول.", false);
+            } else if (correctCount === CURRENT_ACTIVE_QUESTIONS.length) {
+                addLog(`[SOLVED] Room 1 solved perfectly! ${correctCount}/${CURRENT_ACTIVE_QUESTIONS.length}`);
+                showAlert("علامة كاملة!", "مذهل! لقد أجبت على جميع الأسئلة النشطة بشكل صحيح وحصدت نقاط هذا التحدي بالكامل!", true);
+            } else {
+                addLog(`[GRADED] Room 1 Score: ${correctCount}/${CURRENT_ACTIVE_QUESTIONS.length}`);
+                showAlert("نتيجة الفحص الفوري", `لقد قمت بحل ${correctCount} بشكل صحيح من أصل ${answeredCount} فراغات تم تعبئتها. راجع الأخطاء باللون الأحمر للتصحيح!`, correctCount > (CURRENT_ACTIVE_QUESTIONS.length / 2));
+            }
+        }
+
+        // ----------------------------------------------------
+        // ROOM 2: TRUE / FALSE CONCEPTS
+        // ----------------------------------------------------
+        function initConceptRoom() {
+            const container = document.getElementById("concept-cards-container");
+            container.innerHTML = "";
+
+            CONCEPT_QUESTIONS_DATA.forEach((q, idx) => {
+                const card = document.createElement("div");
+                card.className = "bg-slate-900/40 p-5 rounded-xl border border-slate-800 hover:border-slate-700 transition space-y-4";
+                
+                const selectedVal = userProgress.concept[idx];
+
+                const isTrueActive = selectedVal === "True" ? "bg-emerald-500 text-slate-950 font-bold" : "bg-slate-950 text-slate-400 hover:text-slate-200";
+                const isFalseActive = selectedVal === "False" ? "bg-rose-500 text-slate-950 font-bold" : "bg-slate-950 text-slate-400 hover:text-slate-200";
+
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <span class="text-[10px] text-emerald-500 font-mono uppercase tracking-widest">Question ${idx + 1}</span>
+                        <h4 class="text-sm font-bold text-white font-mono bg-slate-950 p-3 rounded border border-slate-800 leading-relaxed">${q.title}</h4>
+                        <p class="text-xs text-slate-400 pt-1 leading-relaxed">${q.desc}</p>
+                    </div>
+                    <div class="flex space-x-2 space-x-reverse pt-2">
+                        <button onclick="setConceptAnswer(${idx}, 'True')" id="concept-${idx}-true" class="flex-1 py-2 rounded text-xs transition duration-200 ${isTrueActive}">True</button>
+                        <button onclick="setConceptAnswer(${idx}, 'False')" id="concept-${idx}-false" class="flex-1 py-2 rounded text-xs transition duration-200 ${isFalseActive}">False</button>
+                    </div>
+                    <div id="concept-rationale-${idx}" class="hidden p-3 bg-slate-950/80 rounded border border-slate-800 text-xs leading-relaxed text-slate-400">
+                        <p class="font-bold text-white mb-1"><i class="fa-solid fa-lightbulb text-amber-400"></i> التفسير العلمي والـ Rationale:</p>
+                        ${q.rationale}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function setConceptAnswer(index, value) {
+            userProgress.concept[index] = value;
+            const trueBtn = document.getElementById(`concept-${index}-true`);
+            const falseBtn = document.getElementById(`concept-${index}-false`);
+
+            if (value === "True") {
+                trueBtn.className = "flex-1 py-2 rounded text-xs transition duration-200 bg-emerald-500 text-slate-950 font-bold";
+                falseBtn.className = "flex-1 py-2 rounded text-xs transition duration-200 bg-slate-950 text-slate-400 hover:text-slate-200";
+            } else {
+                falseBtn.className = "flex-1 py-2 rounded text-xs transition duration-200 bg-rose-500 text-slate-950 font-bold";
+                trueBtn.className = "flex-1 py-2 rounded text-xs transition duration-200 bg-slate-950 text-slate-400 hover:text-slate-200";
+            }
+            updateScoreAndProgress();
+        }
+
+        function gradeConceptQuestions() {
+            let correctCount = 0;
+            let answeredCount = 0;
+
+            CONCEPT_QUESTIONS_DATA.forEach((q, idx) => {
+                const userVal = userProgress.concept[idx];
+                const rationaleBox = document.getElementById(`concept-rationale-${idx}`);
+                
+                if (userVal !== "") {
+                    answeredCount++;
+                    rationaleBox.classList.remove("hidden");
+                    
+                    if (userVal === q.answer) {
+                        correctCount++;
+                        rationaleBox.className = "p-3 bg-emerald-950/20 rounded border border-emerald-500/20 text-xs leading-relaxed text-slate-300";
+                    } else {
+                        rationaleBox.className = "p-3 bg-rose-950/20 rounded border border-rose-500/20 text-xs leading-relaxed text-slate-300";
+                    }
+                }
+            });
+
+            if (answeredCount === 0) {
+                showAlert("تنبيه", "يرجى حل بعض الأسئلة أولاً قبل الفحص والتقييم.", false);
+            } else {
+                showAlert("تم الفحص وإتاحة التفاسير", `لقد حصلت على ${correctCount} إجابات صحيحة من أصل ${answeredCount} التي أجبت عليها. تم تفعيل صندوق التوضيح التفصيلي أسفل كل سؤال مفحوص!`, correctCount === answeredCount);
+            }
+        }
+
+        // ----------------------------------------------------
+        // ROOM 3: SQL TERMINAL SIMULATOR
+        // ----------------------------------------------------
+        function filterSqlTasks() {
+            const diffFilter = document.getElementById("sql-difficulty-filter").value;
+            if (diffFilter === "all") {
+                FILTERED_SQL_TASKS = [...SQL_TASKS_DATA];
+            } else {
+                FILTERED_SQL_TASKS = SQL_TASKS_DATA.filter(t => t.difficulty === diffFilter);
+            }
+
+            // تأمين عدم حدوث أخطاء إذا تغير طول القائمة المصفاة
+            activeSqlTaskIndex = 0;
+            initSqlTasks();
+        }
+
+        function initSqlTasks() {
+            const tabsContainer = document.getElementById("sql-tasks-tabs");
+            tabsContainer.innerHTML = "";
+
+            if (FILTERED_SQL_TASKS.length === 0) {
+                tabsContainer.innerHTML = `<span class="text-xs text-slate-500 italic">لا توجد مهام مطابقة للصعوبة المحددة.</span>`;
+                return;
+            }
+
+            FILTERED_SQL_TASKS.forEach((task, idx) => {
+                const btn = document.createElement("button");
+                // العثور على المؤشر الحقيقي في المصفوفة الأم لحفظ التقدم
+                const realIndex = SQL_TASKS_DATA.findIndex(t => t.id === task.id);
+                const isPassed = userProgress.sqlPassed[realIndex];
+                
+                let tabClass = "px-4 py-2 rounded-lg text-xs font-bold transition duration-200 whitespace-nowrap ";
+                if (idx === activeSqlTaskIndex) {
+                    tabClass += "bg-emerald-500 text-slate-950";
+                } else if (isPassed) {
+                    tabClass += "bg-emerald-950/40 text-emerald-400 border border-emerald-500/30";
+                } else {
+                    tabClass += "bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800";
+                }
+
+                btn.className = tabClass;
+                btn.innerHTML = `${task.title} ${isPassed ? '<i class="fa-solid fa-check-double ml-1"></i>' : ''}`;
+                btn.onclick = () => selectSqlTask(idx);
+                tabsContainer.appendChild(btn);
+            });
+
+            const activeTask = FILTERED_SQL_TASKS[activeSqlTaskIndex];
+            if (activeTask) {
+                const realIndex = SQL_TASKS_DATA.findIndex(t => t.id === activeTask.id);
+                document.getElementById("sql-task-badge").textContent = `TASK ${activeTask.id}/20`;
+                document.getElementById("sql-task-desc").textContent = activeTask.desc;
+                document.getElementById("sql-target-table").textContent = activeTask.target;
+
+                // إعدادات مظهر شارات الصعوبة
+                const diffBadge = document.getElementById("sql-task-difficulty");
+                diffBadge.textContent = activeTask.difficulty.toUpperCase();
+                if (activeTask.difficulty === "easy") {
+                    diffBadge.className = "text-[10px] px-2 py-0.5 rounded font-black uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                } else if (activeTask.difficulty === "medium") {
+                    diffBadge.className = "text-[10px] px-2 py-0.5 rounded font-black uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                } else {
+                    diffBadge.className = "text-[10px] px-2 py-0.5 rounded font-black uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                }
+
+                document.getElementById("sql-editor").value = userProgress.sqlAnswers[realIndex] || "";
+
+                const isPassed = userProgress.sqlPassed[realIndex];
+                const statusIndicator = document.getElementById("sql-status");
+                if (isPassed) {
+                    statusIndicator.className = "text-xs px-3 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold";
+                    statusIndicator.innerHTML = '<i class="fa-solid fa-circle-check ml-1"></i> تم الحل بنجاح (+0.8 درجة)';
+                } else {
+                    statusIndicator.className = "text-xs px-3 py-1 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold";
+                    statusIndicator.innerHTML = '<i class="fa-solid fa-circle-xmark ml-1"></i> غير مكتملة';
+                }
+            }
+        }
+
+        function selectSqlTask(index) {
+            const activeTask = FILTERED_SQL_TASKS[activeSqlTaskIndex];
+            if (activeTask) {
+                const realIndex = SQL_TASKS_DATA.findIndex(t => t.id === activeTask.id);
+                userProgress.sqlAnswers[realIndex] = document.getElementById("sql-editor").value;
+            }
+            activeSqlTaskIndex = index;
+            initSqlTasks();
+            document.getElementById("sql-terminal-output").innerHTML = `<p class="text-slate-500 italic">تم فتح بيئة عمل المهمة رقم ${FILTERED_SQL_TASKS[index].id}. اكتب الكود واضغط على "تشغيل الكود" لتنفيذه والتقييم...</p>`;
+        }
+
+        function runSQL() {
+            const editorValue = document.getElementById("sql-editor").value.trim();
+            const activeTask = FILTERED_SQL_TASKS[activeSqlTaskIndex];
+            if (!activeTask) return;
+
+            const realIndex = SQL_TASKS_DATA.findIndex(t => t.id === activeTask.id);
+            userProgress.sqlAnswers[realIndex] = editorValue;
+
+            if (!editorValue) {
+                document.getElementById("sql-terminal-output").innerHTML = `<p class="text-rose-400 font-bold">[SQL Engine Exception] Empty input query not allowed.</p>`;
+                return;
+            }
+
+            const normQuery = editorValue.toLowerCase().replace(/\s+/g, ' ').replace(/\"/g, "").replace(/\;/g, "");
+            
+            let passedKeywords = true;
+            activeTask.keywords.forEach(kw => {
+                if (!normQuery.includes(kw.toLowerCase())) {
+                    passedKeywords = false;
+                }
+            });
+
+            if (passedKeywords) {
+                userProgress.sqlPassed[realIndex] = true;
+                updateScoreAndProgress();
+                initSqlTasks();
+
+                const resultData = MOCK_DB[activeTask.target] || MOCK_DB["employees"];
+                renderTerminalTable(resultData, activeTask.solution);
+                addLog(`[SOLVED] SQL Task ${activeTask.id} solved successfully.`);
+            } else {
+                document.getElementById("sql-terminal-output").innerHTML = `
+                    <p class="text-rose-500 font-bold">[COMPILE ERROR] ORA-00904: invalid identifier or syntax mismatch.</p>
+                    <p class="text-slate-400 mt-2">نصيحة TryHackMe للمساعدة:</p>
+                    <p class="text-slate-500 text-xs">- تأكد من أسماء الأعمدة وصحتها وحالة الجدول المطلوب.</p>
+                    <p class="text-slate-500 text-xs">- تأكد من عدم نسيان الفاصلة ',' أو استخدام كلمة مفتاحية ناقصة.</p>
+                `;
+                addLog(`[FAIL] SQL Task ${activeTask.id} compilation rejected.`);
+            }
+        }
+
+        function renderTerminalTable(data, queryStatement) {
+            const container = document.getElementById("sql-terminal-output");
+            container.innerHTML = "";
+
+            if (data.length === 0) {
+                container.innerHTML = `<p class="text-slate-500">Query executed successfully. 0 rows returned.</p>`;
+                return;
+            }
+
+            const infoDiv = document.createElement("div");
+            infoDiv.className = "mb-3 p-2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded text-[11px] font-bold";
+            infoDiv.innerHTML = `<i class="fa-solid fa-badge-check"></i> [Success] Query Executed Successfully! Task Solved (+0.8 Marks Added)`;
+            container.appendChild(infoDiv);
+
+            const table = document.createElement("table");
+            table.className = "w-full text-left text-xs text-slate-300 font-mono";
+            
+            const columns = Object.keys(data[0]);
+            
+            let theadHtml = `<thead class="bg-slate-900 text-slate-400 uppercase"><tr>`;
+            columns.forEach(col => {
+                theadHtml += `<th class="p-2 border border-slate-800">${col}</th>`;
+            });
+            theadHtml += "</tr></thead>";
+
+            let tbodyHtml = "<tbody>";
+            const renderSet = data.slice(0, 4);
+            renderSet.forEach(row => {
+                tbodyHtml += `<tr class="border-b border-slate-900">`;
+                columns.forEach(col => {
+                    let val = row[col];
+                    if (val === null) val = "NULL";
+                    tbodyHtml += `<td class="p-2 border border-slate-900">${val}</td>`;
+                });
+                tbodyHtml += "</tr>";
+            });
+            tbodyHtml += "</tbody>";
+
+            table.innerHTML = theadHtml + tbodyHtml;
+            container.appendChild(table);
+            
+            if (data.length > 4) {
+                const moreDiv = document.createElement("div");
+                moreDiv.className = "text-[10px] text-slate-500 mt-1 text-center italic";
+                moreDiv.textContent = `... and ${data.length - 4} more rows shown in oracle workspace.`;
+                container.appendChild(moreDiv);
+            }
+        }
+
+        // ----------------------------------------------------
+        // ROOM 4: ESSAY BOSS FIGHT (ASSESSMENTS & FILTERS)
+        // ----------------------------------------------------
+        function filterEssayQuestions() {
+            const lectureFilter = document.getElementById("essay-filter").value;
+            if (lectureFilter === "all") {
+                FILTERED_ESSAY_QUESTIONS = [...ESSAY_QUESTIONS_DATA];
+            } else {
+                FILTERED_ESSAY_QUESTIONS = ESSAY_QUESTIONS_DATA.filter(q => q.lecture === lectureFilter);
+            }
+            activeEssayIndex = 0;
+            initEssayRoom();
+        }
+
+        function initEssayRoom() {
+            const container = document.getElementById("essay-question-selector");
+            container.innerHTML = "";
+
+            if (FILTERED_ESSAY_QUESTIONS.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-500 italic">لا توجد أسئلة مقالية مطابقة للمحاضرة المحددة.</span>`;
+                return;
+            }
+
+            FILTERED_ESSAY_QUESTIONS.forEach((q, idx) => {
+                const btn = document.createElement("button");
+                const realIndex = ESSAY_QUESTIONS_DATA.findIndex(eq => eq.id === q.id);
+                const currentScore = userProgress.essayScores[realIndex];
+                
+                let btnClass = "w-full text-right p-3 rounded-lg flex items-center justify-between text-xs font-semibold border transition ";
+                if (idx === activeEssayIndex) {
+                    btnClass += "bg-purple-600/10 text-purple-400 border-purple-500/30";
+                } else if (currentScore > 0) {
+                    btnClass += "bg-slate-900 text-emerald-400 border-emerald-500/20";
+                } else {
+                    btnClass += "bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200 hover:bg-slate-800/50";
+                }
+
+                btn.className = btnClass;
+                btn.innerHTML = `
+                    <span>Q${q.id}: ${q.title.substring(0, 30)}...</span>
+                    <span class="font-bold code-font text-[10px] px-1.5 py-0.5 rounded bg-slate-950">${currentScore}/4 MARKS</span>
+                `;
+                btn.onclick = () => selectEssayQuestion(idx);
+                container.appendChild(btn);
+            });
+
+            const activeQ = FILTERED_ESSAY_QUESTIONS[activeEssayIndex];
+            if (activeQ) {
+                const realIndex = ESSAY_QUESTIONS_DATA.findIndex(eq => eq.id === activeQ.id);
+                document.getElementById("essay-q-num").textContent = `الامتحان المقالي // QUESTION ${activeQ.id} OF 15`;
+                document.getElementById("essay-q-title").textContent = activeQ.title;
+                document.getElementById("essay-q-hint").textContent = "تلميح للحل: " + activeQ.hint;
+
+                document.getElementById("essay-editor").value = userProgress.essayAnswers[realIndex] || "";
+                
+                const score = userProgress.essayScores[realIndex];
+                document.getElementById("essay-score").textContent = `التقييم: ${score} / 4 درجات`;
+                document.getElementById("essay-score").className = score === 4 ? "text-lg font-bold text-emerald-400 code-font" : "text-lg font-bold text-slate-400 code-font";
+
+                document.getElementById("essay-model-answer-box").classList.add("hidden");
+                document.getElementById("essay-model-answer-box").textContent = activeQ.model;
+
+                buildKeywordsStatus();
+            }
+        }
+
+        function selectEssayQuestion(index) {
+            const activeQ = FILTERED_ESSAY_QUESTIONS[activeEssayIndex];
+            if (activeQ) {
+                const realIndex = ESSAY_QUESTIONS_DATA.findIndex(eq => eq.id === activeQ.id);
+                userProgress.essayAnswers[realIndex] = document.getElementById("essay-editor").value;
+            }
+            activeEssayIndex = index;
+            initEssayRoom();
+        }
+
+        function buildKeywordsStatus() {
+            const container = document.getElementById("keywords-status");
+            container.innerHTML = "";
+
+            const activeQ = FILTERED_ESSAY_QUESTIONS[activeEssayIndex];
+            if (!activeQ) return;
+
+            const realIndex = ESSAY_QUESTIONS_DATA.findIndex(eq => eq.id === activeQ.id);
+            const answerText = (document.getElementById("essay-editor").value || "").toLowerCase();
+
+            activeQ.keywords.forEach(kw => {
+                const badge = document.createElement("span");
+                const matched = answerText.includes(kw.toLowerCase());
+
+                if (matched) {
+                    badge.className = "text-[10px] px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold";
+                    badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${kw}`;
+                } else {
+                    badge.className = "text-[10px] px-2.5 py-1 rounded bg-slate-900 text-slate-500 border border-slate-800";
+                    badge.innerHTML = `<i class="fa-regular fa-circle"></i> ${kw}`;
+                }
+                container.appendChild(badge);
+            });
+        }
+
+        document.getElementById("essay-editor").oninput = function() {
+            buildKeywordsStatus();
+        };
+
+        function gradeEssayAnswer() {
+            const essayText = document.getElementById("essay-editor").value.trim();
+            const activeQ = FILTERED_ESSAY_QUESTIONS[activeEssayIndex];
+            if (!activeQ) return;
+
+            const realIndex = ESSAY_QUESTIONS_DATA.findIndex(eq => eq.id === activeQ.id);
+            userProgress.essayAnswers[realIndex] = essayText;
+
+            if (!essayText) {
+                showAlert("تنبيه", "برجاء كتابة إجابة علمية باللغة الإنجليزية في حقل النص أولاً للتحليل والتقييم.", false);
+                return;
+            }
+
+            const answerNorm = essayText.toLowerCase();
+
+            let matchedCount = 0;
+            activeQ.keywords.forEach(kw => {
+                if (answerNorm.includes(kw.toLowerCase())) {
+                    matchedCount++;
+                }
+            });
+
+            const ratio = matchedCount / activeQ.keywords.length;
+            let finalScore = 0;
+            if (ratio >= 0.8) {
+                finalScore = 4;
+            } else if (ratio >= 0.5 && ratio < 0.8) {
+                finalScore = 3;
+            } else if (ratio >= 0.3 && ratio < 0.5) {
+                finalScore = 2;
+            } else if (ratio > 0 && ratio < 0.3) {
+                finalScore = 1;
+            }
+
+            userProgress.essayScores[realIndex] = finalScore;
+            updateScoreAndProgress();
+            initEssayRoom();
+
+            addLog(`[GRADED] Essay Q${activeQ.id}: score = ${finalScore}/4`);
+
+            if (finalScore === 4) {
+                showAlert("إجابة ممتازة كاملة!", "تهانينا! لقد ذكرت جميع الكلمات المفتاحية الأساسية والعناصر اللازمة للإجابة النموذجية وحصلت على الدرجة الكاملة (4/4)!", true);
+            } else {
+                showAlert("نتائج التقييم التلقائي", `إجابتك مفيدة وذكرت بعض العناصر الهامة. لقد حصلت على (${finalScore}/4). يرجى مراجعة الكلمات الرمادية المتبقية لإضافتها للإجابة النموذجية وتحصيل الدرجة النهائية!`, false);
+            }
+        }
+
+        function revealModelAnswer() {
+            const box = document.getElementById("essay-model-answer-box");
+            box.classList.toggle("hidden");
+            const activeQ = FILTERED_ESSAY_QUESTIONS[activeEssayIndex];
+            if (activeQ) {
+                addLog(`[INFO] Checked Model Answer for Question ${activeQ.id}`);
+            }
+        }
+
+        // ----------------------------------------------------
+        // تحديث وإدارة حساب التقدم الإجمالي
+        // ----------------------------------------------------
+        function updateScoreAndProgress() {
+            // 1. حساب أسئلة أكمل (Room 1) -> 20 درجة كحد أقصى للفاينال
+            let completeScore = 0;
+            if (CURRENT_ACTIVE_QUESTIONS.length > 0) {
+                let correctInActive = 0;
+                CURRENT_ACTIVE_QUESTIONS.forEach((q, idx) => {
+                    if (userProgress.complete[idx] === q.answer) {
+                        correctInActive++;
+                    }
+                });
+                completeScore = Math.round((correctInActive / CURRENT_ACTIVE_QUESTIONS.length) * 20);
+            }
+            document.getElementById("badge-complete").textContent = `${completeScore}/20`;
+
+            // 2. الـ Concept Room
+            let conceptCorrectCount = 0;
+            CONCEPT_QUESTIONS_DATA.forEach((q, idx) => {
+                if (userProgress.concept[idx] === q.answer) {
+                    conceptCorrectCount++;
+                }
+            });
+            document.getElementById("badge-concept").textContent = `${conceptCorrectCount}/5`;
+
+            // 3. الـ SQL Room -> 16 درجة كحد أقصى (20 مهمة، تحتسب نسبة مئوية مكافئة لـ 16 درجة)
+            let sqlPassedCount = 0;
+            userProgress.sqlPassed.forEach(passed => {
+                if (passed) sqlPassedCount++;
+            });
+            let sqlScore = Math.round((sqlPassedCount / 20) * 16);
+            document.getElementById("badge-sql").textContent = `${sqlScore}/16`;
+
+            // 4. الأسئلة المقالية -> 24 درجة كحد أقصى (15 سؤال مقالي، تحتسب نسبة مئوية مكافئة لـ 24 درجة)
+            let totalEssayEarned = 0;
+            userProgress.essayScores.forEach(score => {
+                totalEssayEarned += score;
+            });
+            // 15 سؤال مقالي * 4 درجات كحد أقصى لكل سؤال = 60 نقطة مقالية إجمالية
+            let essayScore = Math.round((totalEssayEarned / 60) * 24);
+            document.getElementById("badge-essay").textContent = `${essayScore}/24`;
+
+            // المجموع النهائي من 60 درجة في الفاينال
+            const grandTotal = completeScore + sqlScore + essayScore;
+            document.getElementById("total-score").textContent = `${grandTotal} / 60`;
+            document.getElementById("stats-score").textContent = `${grandTotal} / 60`;
+
+            const percentage = Math.round((grandTotal / 60) * 100);
+            document.getElementById("overall-progress").style.width = percentage + "%";
+            document.getElementById("stats-percent").textContent = percentage + "%";
+
+            // ترقية الرتبة البرمجية (TryHackMe Ranks)
+            let rank = "Script Kiddie";
+            let rankClass = "text-amber-400";
+            if (grandTotal >= 15 && grandTotal < 35) {
+                rank = "Database Administrator";
+                rankClass = "text-blue-400";
+            } else if (grandTotal >= 35 && grandTotal < 50) {
+                rank = "SysAdmin Master";
+                rankClass = "text-purple-400";
+            } else if (grandTotal >= 50) {
+                rank = "Information Systems Architect 👑";
+                rankClass = "text-emerald-400";
+            }
+            
+            const badge = document.getElementById("rank-badge");
+            badge.className = `text-xs font-bold ${rankClass}`;
+            badge.innerHTML = `<i class="fa-solid fa-user-ninja ml-1"></i> ${rank}`;
+            document.getElementById("stats-rank").textContent = rank;
+            document.getElementById("stats-rank").className = `text-lg font-bold ${rankClass} mt-1`;
+
+            let grade = "F (تحت الاختبار)";
+            let gradeColor = "text-rose-500";
+            if (grandTotal >= 50) {
+                grade = "A+ ممتاز جداً";
+                gradeColor = "text-emerald-400";
+            } else if (grandTotal >= 45) {
+                grade = "A ممتاز";
+                gradeColor = "text-emerald-400";
+            } else if (grandTotal >= 40) {
+                grade = "B جيد جداً";
+                gradeColor = "text-blue-400";
+            } else if (grandTotal >= 35) {
+                grade = "C جيد";
+                gradeColor = "text-amber-400";
+            } else if (grandTotal >= 30) {
+                grade = "D مقبول";
+                gradeColor = "text-yellow-500";
+            }
+            
+            document.getElementById("stats-grade").textContent = grade;
+            document.getElementById("stats-grade").className = `text-lg font-bold ${gradeColor} mt-1`;
+
+            localStorage.setItem("tryhack_is_progress", JSON.stringify(userProgress));
+        }
+    </script>
+</body>
+</html>
